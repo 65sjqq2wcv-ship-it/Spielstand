@@ -180,7 +180,7 @@ function renderPlayers() {
   document.querySelector("#players-list").innerHTML = state.players.map((player, index) => `
     <li class="player-setup-row">
       <span class="order-number">${index + 1}</span>
-      <input name="name-${player.id}" aria-label="Name Spieler ${index + 1}" value="${escapeHtml(player.name)}" maxlength="24" required ${locked ? "readonly" : ""}>
+      <input name="name-${player.id}" aria-label="Name Spieler ${index + 1}" value="${escapeHtml(player.name)}" maxlength="24" required>
       ${!locked && state.players.length > 2 ? `<button class="remove-player" type="button" data-remove-player="${escapeHtml(player.id)}" aria-label="${escapeHtml(player.name)} entfernen">×</button>` : ""}
     </li>`).join("");
   document.querySelector("#add-player").disabled = locked || state.players.length >= 6;
