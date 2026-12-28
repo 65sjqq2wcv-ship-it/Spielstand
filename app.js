@@ -188,8 +188,9 @@ function renderPlayers() {
 }
 
 function renderBranding(mode) {
-  const title = "Spielstand";
+  const title = gameModeLabel(mode);
   document.title = title;
+  document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute("content", title);
   document.querySelector("#brand-title").textContent = title;
   document.querySelector("#brand-link").setAttribute("aria-label", `${title} Startseite`);
   document.querySelector("#brand-logo").src = mode === "kartenspiel" ? "card-icon.svg" : "icon.svg";
