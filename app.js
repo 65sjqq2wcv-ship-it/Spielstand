@@ -245,7 +245,13 @@ function renderEntries() {
     <article class="entry-card ${isCardGame ? "card-game-entry" : ""}" data-player-id="${escapeHtml(player.id)}">
       <h3>${index + 1}. ${escapeHtml(player.name)}</h3>
       <label class="dice-label" for="dice-${player.id}">${isCardGame ? "Punktzahl" : "Letzte Würfelzahl"}</label>
-      <input class="dice-input" id="dice-${player.id}" name="dice-${player.id}" type="text" inputmode="${isCardGame ? "decimal" : "numeric"}" pattern="${isCardGame ? "-?[0-9]+" : "[0-9]*"}" autocomplete="off" required>
+      ${isCardGame ? `
+        <div class="card-score-control">
+          <button class="minus-score" type="button" data-minus-player="${escapeHtml(player.id)}" aria-label="Negative Punktzahl" aria-pressed="false">−</button>
+          <input class="dice-input" id="dice-${player.id}" name="dice-${player.id}" type="text" inputmode="numeric" pattern="-?[0-9]+" autocomplete="off" required>
+        </div>` : `
+        <input class="dice-input" id="dice-${player.id}" name="dice-${player.id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required>
+      `}
       ${isCardGame ? "" : `
         <span class="achievement-label">Erreichte Tausender (Anzahl)</span>
         <div class="achievement-grid">
@@ -284,10 +290,12 @@ function renderStats() {
   const isCardGame = document.querySelector("#game-mode").value === "kartenspiel";
   if (isCardGame) {
     head.innerHTML = `<th scope="col">Spieler</th><th scope="col">Siege</th>`;
-    document.querySelector("#stats-body").innerHTML = summary.map((row) => `
+    const sortedSummary = [...summary].sort((rowA, rowB) =>
+      rowB.wins - rowA.wins
+    );
+    document.querySelector("#stats-body").innerHTML = sortedSummary.map((row) => `
       <tr><td>${escapeHtml(row.player.name)}</td><td>${row.wins}</td></tr>`).join("");
-    document.querySelector("#stats-foot").innerHTML = `
-      <tr><td>Gesamt</td><td></td></tr>`;
+    document.querySelector("#stats-foot").innerHTML = "";
   } else {
     head.innerHTML = `<th scope="col">Spieler</th><th scope="col">Siege</th>${CATEGORIES.map((category) => `<th scope="col">${Number(category).toLocaleString("de-DE")}</th>`).join("")}`;
     document.querySelector("#stats-body").innerHTML = summary.map((row) => `
@@ -590,6 +598,22 @@ document.querySelector("#add-player").addEventListener("click", () => {
 });
 
 document.querySelector("#starter").addEventListener("change", updateEntryOrder);
+document.querySelector("#game-entries").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-minus-player]");
+  if (!button) return;
+  const card = button.closest("[data-player-id]");
+  const input = card?.querySelector(".dice-input");
+  if (!input) return;
+  const value = input.value.trim();
+  if (value.startsWith("-")) {
+    input.value = value.slice(1);
+    button.setAttribute("aria-pressed", "false");
+  } else {
+    input.value = `-${value}`;
+    button.setAttribute("aria-pressed", "true");
+  }
+  input.focus();
+});
 document.querySelector("#game-mode").addEventListener("change", (event) => {
   if (state.games.some((game) => game.matchId === state.currentMatchId)) return;
   state.currentMode = event.currentTarget.value;

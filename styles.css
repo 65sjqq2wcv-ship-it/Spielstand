@@ -164,6 +164,9 @@ body[data-theme="dark"] .button-danger { border-color: rgba(252, 129, 129, .35);
 .card-game-entry h3 { grid-column: 1 / -1; width: 100%; }
 .card-game-entry .dice-label { margin: 0; }
 .card-game-entry .dice-input { height: 36px; }
+.card-score-control { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 5px; }
+.minus-score { height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 20px; font-weight: 700; }
+.minus-score[aria-pressed="true"] { border-color: var(--mode-kartenspiel); background: color-mix(in srgb, var(--mode-kartenspiel) 14%, var(--surface)); }
 .achievement-label { display: block; margin: 9px 0 5px; color: var(--muted); font-size: 11px; }
 .achievement-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .achievement-field { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(30px, .9fr); align-items: center; gap: 4px; color: var(--pill-text); font-size: 10px; }
