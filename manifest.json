@@ -1,6 +1,6 @@
 {
-  "name": "Spielstände",
-  "short_name": "Spielstände",
+  "name": "Spielstand",
+  "short_name": "Spielstand",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

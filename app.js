@@ -188,7 +188,7 @@ function renderPlayers() {
 }
 
 function renderBranding(mode) {
-  const title = "Spielstände";
+  const title = "Spielstand";
   document.title = title;
   document.querySelector("#brand-title").textContent = title;
   document.querySelector("#brand-link").setAttribute("aria-label", `${title} Startseite`);
@@ -216,6 +216,8 @@ function renderGameMode() {
 function renderStarter() {
   const select = document.querySelector("#starter");
   const current = select.value;
+  const mode = document.querySelector("#game-mode").value;
+  const isCardGame = mode === "kartenspiel";
   const standings = totals();
   const hasCurrentMatchGames = state.games.some((game) => game.matchId === state.currentMatchId);
   const previousMatch = hasCurrentMatchGames ? null : state.matches.at(-1);
@@ -223,8 +225,12 @@ function renderStarter() {
     ? state.players.reduce((lowest, player) => previousMatch.scores[player.id] < previousMatch.scores[lowest.id] ? player : lowest, state.players[0]).id
     : standings.find((standing) => standing.score === Math.min(...standings.map((row) => row.score)))?.player.id;
   select.innerHTML = state.players.map((player) => `
-    <option value="${escapeHtml(player.id)}">${escapeHtml(player.name)}${player.id === suggested ? " · niedrigste Gesamtsumme" : ""}</option>`).join("");
-  select.value = previousMatch ? suggested : state.players.some((player) => player.id === current) ? current : suggested;
+    <option value="${escapeHtml(player.id)}">${escapeHtml(player.name)}${!isCardGame && player.id === suggested ? " · niedrigste Gesamtsumme" : ""}</option>`).join("");
+  if (isCardGame) {
+    select.value = state.players.some((player) => player.id === current) ? current : state.players[0].id;
+  } else {
+    select.value = previousMatch ? suggested : state.players.some((player) => player.id === current) ? current : suggested;
+  }
 }
 
 function playersFromStarter(starterId) {
@@ -275,19 +281,28 @@ function renderStats() {
     </div>`).join("") : `<p class="empty-chart">Füge Spieler hinzu, um die Übersicht zu sehen.</p>`;
 
   const head = document.querySelector("#stats-head");
-  head.innerHTML = `<th scope="col">Spieler</th><th scope="col">Siege</th>${CATEGORIES.map((category) => `<th scope="col">${Number(category).toLocaleString("de-DE")}</th>`).join("")}`;
-  document.querySelector("#stats-body").innerHTML = summary.map((row) => `
-    <tr><td>${escapeHtml(row.player.name)}</td><td>${row.wins}</td>
-    ${CATEGORIES.map((category) => `<td>${row.achievements[category]}</td>`).join("")}</tr>`).join("");
-  const achievementTotals = Object.fromEntries(CATEGORIES.map((category) => [
-    category,
-    summary.reduce((sum, row) => sum + row.achievements[category], 0)
-  ]));
-  document.querySelector("#stats-foot").innerHTML = `
-    <tr>
-      <td>Gesamt</td><td></td>
-      ${CATEGORIES.map((category) => `<td>${achievementTotals[category]}</td>`).join("")}
-    </tr>`;
+  const isCardGame = document.querySelector("#game-mode").value === "kartenspiel";
+  if (isCardGame) {
+    head.innerHTML = `<th scope="col">Spieler</th><th scope="col">Siege</th>`;
+    document.querySelector("#stats-body").innerHTML = summary.map((row) => `
+      <tr><td>${escapeHtml(row.player.name)}</td><td>${row.wins}</td></tr>`).join("");
+    document.querySelector("#stats-foot").innerHTML = `
+      <tr><td>Gesamt</td><td></td></tr>`;
+  } else {
+    head.innerHTML = `<th scope="col">Spieler</th><th scope="col">Siege</th>${CATEGORIES.map((category) => `<th scope="col">${Number(category).toLocaleString("de-DE")}</th>`).join("")}`;
+    document.querySelector("#stats-body").innerHTML = summary.map((row) => `
+      <tr><td>${escapeHtml(row.player.name)}</td><td>${row.wins}</td>
+      ${CATEGORIES.map((category) => `<td>${row.achievements[category]}</td>`).join("")}</tr>`).join("");
+    const achievementTotals = Object.fromEntries(CATEGORIES.map((category) => [
+      category,
+      summary.reduce((sum, row) => sum + row.achievements[category], 0)
+    ]));
+    document.querySelector("#stats-foot").innerHTML = `
+      <tr>
+        <td>Gesamt</td><td></td>
+        ${CATEGORIES.map((category) => `<td>${achievementTotals[category]}</td>`).join("")}
+      </tr>`;
+  }
   const matchCount = matchSummaries().length;
   document.querySelector("#game-count").textContent = `${matchCount} ${matchCount === 1 ? "Spiel" : "Spiele"}`;
 }
@@ -661,9 +676,15 @@ document.querySelector("#game-form").addEventListener("submit", (event) => {
   selectedCalendarDay = selectedDay;
   displayedCalendarMonth = dateFromKey(selectedDay);
   persist();
-  const standings = totals();
-  const lowest = Math.min(...standings.map((standing) => standing.score));
-  document.querySelector("#starter").value = standings.find((standing) => standing.score === lowest).player.id;
+  if (mode === "kartenspiel") {
+    const starterIndex = state.players.findIndex((player) => player.id === document.querySelector("#starter").value);
+    const nextStarter = state.players[(starterIndex + 1) % state.players.length];
+    document.querySelector("#starter").value = nextStarter.id;
+  } else {
+    const standings = totals();
+    const lowest = Math.min(...standings.map((standing) => standing.score));
+    document.querySelector("#starter").value = standings.find((standing) => standing.score === lowest).player.id;
+  }
   showMessage(matchEnded ? "" : "Runde gespeichert.");
   render();
   if (matchEnded) showMatchEndedDialog();
