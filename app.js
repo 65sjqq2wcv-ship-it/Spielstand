@@ -1,4 +1,4 @@
-const APP_RELEASE = "Release 1.0.53";
+const APP_RELEASE = "Release 1.0.58";
 const STORAGE_KEY = "tausender-state-v1";
 const THEME_STORAGE_KEY = "tausender-theme";
 const CATEGORIES = ["10000", "2000", "3000", "4000", "5000", "6000"];
@@ -141,10 +141,18 @@ let counterDraftScores = {};
 let selectedCalendarDay;
 let displayedCalendarMonth;
 const message = document.querySelector("#app-message");
+let messageTimer;
 
 function showMessage(text) {
+  clearTimeout(messageTimer);
   message.textContent = text;
   message.hidden = !text;
+  if (text === "Spielstand wurde für den gewählten Spieltag gesichert." || text === "Alle Spielstände wurden gelöscht. Spielernamen und Reihenfolge bleiben erhalten." || text === "Runde gespeichert.") {
+    messageTimer = setTimeout(() => {
+      message.textContent = "";
+      message.hidden = true;
+    }, 4000);
+  }
 }
 
 function persist() {
@@ -317,7 +325,14 @@ function renderStats() {
   const summary = totals();
   const scoreChart = document.querySelector("#score-chart");
   const mode = document.querySelector("#game-mode").value;
-  const dynamicScale = mode === "kartenspiel" || mode === "zaehler";
+  if (mode === "zaehler") {
+    scoreChart.innerHTML = summary.length ? summary.map((row) => `
+      <div class="counter-overview-row">
+        <span class="chart-name">${escapeHtml(row.player.name)}</span>
+        <span class="chart-value">${row.score.toLocaleString("de-DE")}</span>
+      </div>`).join("") : `<p class="empty-chart">Füge Spieler hinzu, um die Übersicht zu sehen.</p>`;
+  } else {
+  const dynamicScale = mode === "kartenspiel";
   const chartMaximum = dynamicScale ? Math.max(0, ...summary.map((row) => row.score)) : CHART_MAX_SCORE;
   scoreChart.innerHTML = summary.length ? summary.map((row) => {
     const normalizedScore = Math.max(0, row.score);
@@ -331,6 +346,7 @@ function renderStats() {
       <span class="chart-value">${row.score.toLocaleString("de-DE")}</span>
     </div>`;
   }).join("") : `<p class="empty-chart">Füge Spieler hinzu, um die Übersicht zu sehen.</p>`;
+  }
 
   const head = document.querySelector("#stats-head");
   const isCardGame = mode === "kartenspiel";
@@ -402,8 +418,10 @@ function renderHistory() {
         const { latestGame } = match;
         const starter = state.players.find((player) => player.id === latestGame.starterId)?.name || "Unbekannt";
         const time = new Date(latestGame.date).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+        const roundInfo = match.mode === "zaehler" ? "" : ` · ${match.games.length} ${match.games.length === 1 ? "Runde" : "Runden"}`;
+        const starterInfo = match.mode === "zaehler" ? "" : `<div class="history-starter">Start: ${escapeHtml(starter)}</div>`;
         return `<article class="history-card mode-card-${gameModeClass(match.mode)}">
-          <div class="history-top"><div><div class="history-date"><span class="mode-badge mode-badge-${gameModeClass(match.mode)}">${gameModeLabel(match.mode)}</span> · Spiel · ${match.games.length} ${match.games.length === 1 ? "Runde" : "Runden"} · ${time} Uhr${match.completed ? " · Spiel beendet" : ""}</div><div class="history-starter">Start: ${escapeHtml(starter)}</div></div>
+          <div class="history-top"><div><div class="history-date"><span class="mode-badge mode-badge-${gameModeClass(match.mode)}">${gameModeLabel(match.mode)}</span> · Spiel${roundInfo} · ${time} Uhr${match.completed ? " · Spiel beendet" : ""}</div>${starterInfo}</div>
           <button class="history-delete" type="button" data-delete-match="${escapeHtml(match.id)}" aria-label="Spiel vom ${escapeHtml(day)} mit ${match.games.length} ${match.games.length === 1 ? "Runde" : "Runden"} löschen">Löschen</button></div>
           <div class="history-results">${state.players.map((player) => {
             const isWinner = match.winnerIds.includes(player.id);
@@ -454,8 +472,10 @@ function renderCalendar() {
   results.innerHTML = games.map((game, gameIndex) => {
     const starter = state.players.find((player) => player.id === game.latestGame.starterId)?.name || "Unbekannt";
     const time = new Date(game.latestGame.date).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    const roundInfo = game.mode === "zaehler" ? "" : ` · ${game.games.length} ${game.games.length === 1 ? "Runde" : "Runden"}`;
+    const starterInfo = game.mode === "zaehler" ? "" : ` · Start: ${escapeHtml(starter)}`;
     return `<article class="calendar-result-card mode-card-${gameModeClass(game.mode)}">
-      <div class="calendar-result-heading"><strong><span class="mode-badge mode-badge-${gameModeClass(game.mode)}">${gameModeLabel(game.mode)}</span> Spiel ${gameIndex + 1} · ${game.games.length} ${game.games.length === 1 ? "Runde" : "Runden"}${game.completed ? " · Spiel beendet" : ""}</strong><span>${time} Uhr · Start: ${escapeHtml(starter)}</span></div>
+      <div class="calendar-result-heading"><strong><span class="mode-badge mode-badge-${gameModeClass(game.mode)}">${gameModeLabel(game.mode)}</span> Spiel ${gameIndex + 1}${roundInfo}${game.completed ? " · Spiel beendet" : ""}</strong><span>${time} Uhr${starterInfo}</span></div>
       <div class="calendar-player-results">${state.players.map((player) => {
         const achievements = CATEGORIES
           .filter((category) => game.achievements[player.id][category] > 0)
@@ -535,6 +555,7 @@ function render() {
   renderHistory();
   const matchCompleted = state.matches.some((match) => match.id === state.currentMatchId);
   const mode = document.querySelector("#game-mode").value;
+  document.querySelector(".overview[data-view-section=\"overview\"]").hidden = mode === "zaehler";
   document.querySelector("#starter-label").hidden = matchCompleted || mode === "zaehler";
   document.querySelector("#starter").hidden = matchCompleted || mode === "zaehler";
   document.querySelector("#game-form").hidden = matchCompleted;
