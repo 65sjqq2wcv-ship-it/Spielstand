@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#f8fafb",
   "theme_color": "#f8fafb",
-  "description": "Spielstände für Zehntausender und Kartenspiele erfassen.",
+  "description": "Spielstände für Zehntausender, Kartenspiele und Zähler erfassen.",
   "icons": [
     {
       "src": "icon.svg",

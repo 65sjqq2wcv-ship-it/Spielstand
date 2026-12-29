@@ -4,20 +4,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f8fafb">
-    <meta name="description" content="Spielstände für Zehntausender und Kartenspiele erfassen.">
+    <meta name="description" content="Spielstände für Zehntausender, Kartenspiele und Zähler erfassen.">
     <meta name="apple-mobile-web-app-title" content="Zehntausender">
     <title>Zehntausender</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-    <link rel="stylesheet" href="styles.css?v=15">
+    <link rel="stylesheet" href="styles.css?v=28">
   </head>
   <body>
     <header class="topbar">
       <a id="brand-link" class="brand" href="#" aria-label="Zehntausender Startseite">
         <img id="brand-logo" class="brand-logo" src="icon.svg" alt="">
-        <span><span id="brand-title">Zehntausender</span><small>ERGEBNISSE</small></span>
+        <span><span id="brand-title">Zehntausender</span><small><span id="app-release">Release 1.0.50</span> · ERGEBNISSE</small></span>
       </a>
       <div class="header-actions">
         <span class="offline-label"><span></span> Offline bereit</span>
@@ -28,7 +28,7 @@
       </div>
       <nav id="main-menu" class="main-menu" aria-label="Hauptmenü" hidden>
         <button type="button" data-view-target="overview">Spielübersicht</button>
-        <button type="button" data-view-target="players">Mitspieler</button>
+        <button type="button" data-view-target="players">Setup</button>
         <button type="button" data-view-target="success">Erfolgsübersicht</button>
       </nav>
     </header>
@@ -71,12 +71,12 @@
       <section class="panel setup-panel" data-view-section="players" aria-labelledby="players-heading" hidden>
         <div class="section-heading">
           <div>
-            <p class="eyebrow">FESTE SPIELERREIHENFOLGE</p>
-            <h2 id="players-heading">Mitspieler</h2>
+            <p class="eyebrow">SPIELER UND PARTIE</p>
+            <h2 id="players-heading">Setup</h2>
           </div>
           <span id="player-count" class="count-pill">2 / 6</span>
         </div>
-        <p class="section-copy">Namen können jederzeit geändert werden. Reihenfolge und Anzahl bleiben nach dem ersten gespeicherten Spiel unverändert.</p>
+        <p class="section-copy">Namen und Anzahl der Spieler können jederzeit angepasst werden.</p>
         <form id="players-form">
           <ol id="players-list" class="players-list"></ol>
           <div class="setup-actions">
@@ -84,6 +84,20 @@
             <button class="button button-secondary" type="submit">Namen speichern</button>
           </div>
         </form>
+        <div class="setup-game-settings">
+          <label id="game-mode-field" class="game-mode-field" for="game-mode">
+            <span>Spielmodus</span>
+            <select id="game-mode" class="mode-select">
+              <option value="zehntausender">Zehntausender</option>
+              <option value="kartenspiel">Kartenspiel</option>
+              <option value="zaehler">Zähler</option>
+            </select>
+          </label>
+          <label id="game-day-field" class="game-day-field" for="game-day">
+            <span>Spieltag</span>
+            <input id="game-day" type="date" required>
+          </label>
+        </div>
       </section>
 
       <section class="panel entry-panel" data-view-section="overview" aria-labelledby="entry-heading">
@@ -95,17 +109,6 @@
           <span class="entry-number" aria-hidden="true">＋</span>
         </div>
         <p id="entry-instructions" class="section-copy">Trage pro Spieler die letzte Würfelzahl ein und ergänze die erreichten Tausender. Bei mehr als 10.000 Punkten endet das Spiel.</p>
-        <label id="game-mode-field" class="game-mode-field" for="game-mode">
-          <span>Spielmodus</span>
-          <select id="game-mode" class="mode-select">
-            <option value="zehntausender">Zehntausender</option>
-            <option value="kartenspiel">Kartenspiel</option>
-          </select>
-        </label>
-        <label id="game-day-field" class="game-day-field" for="game-day">
-          <span>Spieltag</span>
-          <input id="game-day" type="date" required>
-        </label>
         <label id="starter-label" class="starter-label" for="starter">Wer startet dieses Spiel?</label>
         <select id="starter" class="starter-select"></select>
         <form id="game-form">
@@ -144,7 +147,7 @@
       <details class="history-section" data-view-section="overview">
         <summary class="section-heading history-summary">
           <div>
-            <p class="eyebrow">BISHERIGE SPIELE</p>
+            <p class="eyebrow">LAUFENDE SPIELE</p>
             <h2 id="history-heading">Verlauf</h2>
           </div>
           <span class="details-chevron" aria-hidden="true">⌄</span>
@@ -171,6 +174,6 @@
     </dialog>
 
     <footer>Deine Spielstände bleiben auf diesem Gerät gespeichert.</footer>
-    <script src="app.js?v=16"></script>
+    <script src="app.js?v=28"></script>
   </body>
 </html>

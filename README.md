@@ -4,9 +4,9 @@ Eine installierbare PWA zum Erfassen und Vergleichen von Ergebnissen im 1000er-W
 
 ## Funktionen
 
-- Zwei bis sechs Spieler mit fester Reihenfolge; Namen und Spielerzahl lassen sich vor dem ersten gespeicherten Spiel einrichten und anpassen.
-- Zwei Spielmodi: Im Zehntausender-Modus werden die letzte Würfelzahl und erreichte Tausender erfasst. Im Kartenspiel-Modus gibt es je Spieler ein allgemeines Punktzahlfeld.
-- Eine Balkenübersicht zeigt die Punktestände des laufenden Spiels. Die Tabelle zählt Siege und Erfolge über alle Spiele; die Gesamtzeile summiert die Erfolgskategorien.
+- Die Setup-Ansicht enthält Spielerverwaltung sowie Spielmodus und Spieltag. Zwei bis sechs Spieler lassen sich jederzeit durch Hinzufügen oder Entfernen anpassen.
+- Drei Spielmodi: Zehntausender, Kartenspiel und Zähler. Im Zähler-Modus wird eine Spielerkarte zum Erhöhen um eins angeklickt und das Minus-Symbol zum Verringern verwendet. Im Kartenspiel-Modus gibt es je Spieler ein allgemeines Punktzahlfeld.
+- Eine Balkenübersicht zeigt die Punktestände des laufenden Spiels. Die Gesamtübersicht zählt nur Spiele des heutigen Tages. Im Kartenspiel-Modus zeigt die Tabelle Rundensiege und Gesamtsummen je Spieler sowie die Summenzeile.
 - Die Eingabekarten folgen ab dem gewählten Startspieler der festen Reihenfolge; beim Ändern des Startspielers bleiben bereits eingetragene Werte erhalten.
 - Alle Runden einer Partie werden in einer Karte zusammengefasst und beim Speichern aktualisiert. Im Zehntausender-Modus endet das Spiel automatisch, sobald ein Spieler mehr als 10.000 Punkte erreicht. Im Kartenspiel-Modus wird die Partie manuell beendet. Wer dann die höchste Gesamtsumme hat, gewinnt; bei Gleichstand teilen sich die Spieler den Sieg. Die Punktestände starten erst beim Start der nächsten Partie bei null.
 - Der gewählte Modus wird pro Runde, Partie, Verlaufseintrag und CSV-Zeile gespeichert. Innerhalb einer laufenden Partie kann der Modus nicht gewechselt werden.

@@ -23,6 +23,8 @@
   --mode-zehntausender-soft: rgba(36,84,181,.1);
   --mode-kartenspiel: #16785f;
   --mode-kartenspiel-soft: rgba(22,120,95,.1);
+  --mode-zaehler: #4d96ff;
+  --mode-zaehler-soft: rgba(77,150,255,.12);
   --shadow-card: 0 1px 3px rgba(0,0,0,.1);
 }
 
@@ -51,6 +53,8 @@ body[data-theme="dark"] {
   --mode-zehntausender-soft: rgba(131,180,255,.14);
   --mode-kartenspiel: #65c5a1;
   --mode-kartenspiel-soft: rgba(101,197,161,.14);
+  --mode-zaehler: #86b7ff;
+  --mode-zaehler-soft: rgba(134,183,255,.16);
   --shadow-card: 0 1px 3px rgba(0,0,0,.24);
 }
 
@@ -139,7 +143,10 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .player-setup-row input { min-height: 46px; padding: 0 12px; }
 .remove-player { flex: 0 0 44px; width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--surface-raised); color: var(--muted); font-size: 19px; line-height: 1; }
 .remove-player:hover { color: #ff9e8b; }
-.setup-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.setup-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 12px; }
+.setup-actions .button { width: 100%; }
+.setup-game-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 370px)); gap: 16px; margin-top: 22px; }
+.setup-game-settings .game-mode-field, .setup-game-settings .game-day-field { width: 100%; margin-top: 0; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 16px; border: 0; border-radius: 9px; font-weight: 700; font-size: 12px; transition: transform .15s ease, filter .15s ease; }
 .button:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .button:disabled { cursor: not-allowed; opacity: .45; transform: none; }
@@ -150,9 +157,9 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 body[data-theme="dark"] .button-danger { border-color: rgba(252, 129, 129, .35); background: rgba(252, 129, 129, .1); color: #fc8181; }
 
 .starter-label { display: block; margin: 20px 0 8px; color: var(--subtle-text); font-size: 13px; font-weight: 600; }
-.game-mode-field { display: grid; gap: 7px; width: min(100%, 260px); margin-top: 17px; color: var(--subtle-text); font-size: 13px; font-weight: 600; }
+.game-mode-field { display: grid; gap: 7px; width: min(100%, 370px); margin-top: 17px; color: var(--subtle-text); font-size: 13px; font-weight: 600; }
 .mode-select { width: 100%; min-height: 44px; padding: 0 12px; }
-.game-day-field { display: grid; gap: 7px; width: min(100%, 260px); margin-top: 20px; color: var(--subtle-text); font-size: 13px; font-weight: 600; }
+.game-day-field { display: grid; gap: 7px; width: min(100%, 370px); margin-top: 20px; color: var(--subtle-text); font-size: 13px; font-weight: 600; }
 .game-day-field input { width: 100%; min-width: 0; max-width: 100%; min-height: 48px; padding: 0 12px; }
 .starter-select { width: min(100%, 370px); min-height: 48px; padding: 0 12px; }
 .game-entries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 14px; }
@@ -161,6 +168,13 @@ body[data-theme="dark"] .button-danger { border-color: rgba(252, 129, 129, .35);
 .dice-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 11px; }
 .dice-input { width: 100%; height: 39px; padding: 0 10px; font-size: 16px; font-weight: 700; }
 .card-game-entry { display: grid; grid-template-columns: minmax(0, 1fr) 110px; align-items: center; column-gap: 10px; border-left: 3px solid var(--mode-kartenspiel); }
+.counter-game-entry { border-left: 3px solid var(--mode-zaehler); user-select: none; text-align: center; }
+.counter-score-value { margin: 6px 0 10px; font: 800 34px ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.counter-controls { display: grid; grid-template-columns: repeat(2, minmax(54px, 1fr)); gap: 8px; }
+.counter-button { min-height: 52px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: var(--text); font-size: 26px; font-weight: 700; }
+.counter-plus { border-color: var(--mode-zaehler); color: var(--mode-zaehler); }
+.counter-minus { color: var(--muted); }
+.counter-button:active { transform: scale(.96); }
 .card-game-entry h3 { grid-column: 1 / -1; width: 100%; }
 .card-game-entry .dice-label { margin: 0; }
 .card-game-entry .dice-input { height: 36px; }
@@ -218,9 +232,11 @@ body[data-theme="dark"] .button-danger { border-color: rgba(252, 129, 129, .35);
 .history-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .mode-card-zehntausender { border-left: 3px solid var(--mode-zehntausender); }
 .mode-card-kartenspiel { border-left: 3px solid var(--mode-kartenspiel); }
+.mode-card-zaehler { border-left: 3px solid var(--mode-zaehler); }
 .mode-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; vertical-align: middle; }
 .mode-badge-zehntausender { background: var(--mode-zehntausender-soft); color: var(--mode-zehntausender); }
 .mode-badge-kartenspiel { background: var(--mode-kartenspiel-soft); color: var(--mode-kartenspiel); }
+.mode-badge-zaehler { background: var(--mode-zaehler-soft); color: var(--mode-zaehler); }
 .history-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .history-date { font: 600 14px ui-rounded, system-ui, sans-serif; }
 .history-starter { color: var(--muted); font-size: 11px; }
@@ -260,8 +276,9 @@ footer { padding: 20px; border-top: 1px solid var(--topbar-line); color: var(--m
   .chart-row { grid-template-columns: minmax(70px, 100px) 1fr 44px; gap: 8px; font-size: 11px; }
   th, td { padding: 11px 10px; }
   .section-heading h2 { font-size: 21px; }
-  .setup-actions { align-items: stretch; }
-  .setup-actions .button { flex: 1 1 auto; }
+  .setup-actions { grid-template-columns: 1fr; align-items: stretch; }
+  .setup-actions .button { width: 100%; }
+  .setup-game-settings { grid-template-columns: 1fr; }
   .button-quiet { justify-content: flex-start; }
   .save-game { min-height: 54px; font-size: 14px; }
   .history-card { padding: 13px; }

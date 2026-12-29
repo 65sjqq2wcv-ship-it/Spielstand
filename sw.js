@@ -1,4 +1,4 @@
-const CACHE_NAME = "zehntausender-v42";
+const CACHE_NAME = "zehntausender-v54";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const APP_FILES = [
   "./manifest.json",
   "./icon.svg",
   "./card-icon.svg",
+  "./scoreboard-icon.png",
   "./icon-192.png",
   "./icon-512.png",
   "./apple-touch-icon.png"
@@ -27,11 +28,12 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
-      if (!response.ok) return response;
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+    fetch(event.request).then((response) => {
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+      }
       return response;
-    }))
+    }).catch(() => caches.match(event.request))
   );
 });

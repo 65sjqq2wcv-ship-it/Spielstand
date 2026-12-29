@@ -1,9 +1,10 @@
+const APP_RELEASE = "Release 1.0.50";
 const STORAGE_KEY = "tausender-state-v1";
 const THEME_STORAGE_KEY = "tausender-theme";
 const CATEGORIES = ["10000", "2000", "3000", "4000", "5000", "6000"];
 const MATCH_SCORE_LIMIT = 10000;
 const CHART_MAX_SCORE = 10050;
-const GAME_MODES = { zehntausender: "Zehntausender", kartenspiel: "Kartenspiel" };
+const GAME_MODES = { zehntausender: "Zehntausender", kartenspiel: "Kartenspiel", zaehler: "Zähler" };
 const DEFAULT_GAME_MODE = "zehntausender";
 
 function gameModeLabel(mode) {
@@ -11,7 +12,9 @@ function gameModeLabel(mode) {
 }
 
 function gameModeClass(mode) {
-  return mode === "kartenspiel" ? "kartenspiel" : "zehntausender";
+  if (mode === "kartenspiel") return "kartenspiel";
+  if (mode === "zaehler") return "zaehler";
+  return "zehntausender";
 }
 
 function createMatchId() {
@@ -27,12 +30,17 @@ function emptyState() {
 }
 
 function matchScores(matchId, matchState = state) {
-  return Object.fromEntries(matchState.players.map((player) => [
-    player.id,
-    matchState.games.reduce((score, game) => (
+  return Object.fromEntries(matchState.players.map((player) => {
+    const savedScore = matchState.games.reduce((score, game) => (
       game.matchId === matchId ? score + (game.results[player.id]?.dice ?? 0) : score
-    ), 0)
-  ]));
+    ), 0);
+    const draftScore = typeof state !== "undefined" && matchState === state
+      && matchId === state.currentMatchId
+      && document.querySelector("#game-mode")?.value === "zaehler"
+      ? counterDraftScores[player.id] || 0
+      : 0;
+    return [player.id, savedScore + draftScore];
+  }));
 }
 
 function matchSummaries() {
@@ -129,6 +137,7 @@ function loadState() {
 }
 
 let state;
+let counterDraftScores = {};
 let selectedCalendarDay;
 let displayedCalendarMonth;
 const message = document.querySelector("#app-message");
@@ -175,16 +184,15 @@ function totals() {
 }
 
 function renderPlayers() {
-  const locked = state.games.length > 0;
   document.querySelector("#player-count").textContent = `${state.players.length} / 6`;
   document.querySelector("#players-list").innerHTML = state.players.map((player, index) => `
     <li class="player-setup-row">
       <span class="order-number">${index + 1}</span>
       <input name="name-${player.id}" aria-label="Name Spieler ${index + 1}" value="${escapeHtml(player.name)}" maxlength="24" required>
-      ${!locked && state.players.length > 2 ? `<button class="remove-player" type="button" data-remove-player="${escapeHtml(player.id)}" aria-label="${escapeHtml(player.name)} entfernen">×</button>` : ""}
+      ${state.players.length > 2 ? `<button class="remove-player" type="button" data-remove-player="${escapeHtml(player.id)}" aria-label="${escapeHtml(player.name)} entfernen">×</button>` : ""}
     </li>`).join("");
-  document.querySelector("#add-player").disabled = locked || state.players.length >= 6;
-  document.querySelector("#add-player").textContent = locked ? "Reihenfolge festgelegt" : "＋ Spieler hinzufügen";
+  document.querySelector("#add-player").disabled = state.players.length >= 6;
+  document.querySelector("#add-player").textContent = "＋ Spieler hinzufügen";
 }
 
 function renderBranding(mode) {
@@ -192,8 +200,13 @@ function renderBranding(mode) {
   document.title = title;
   document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute("content", title);
   document.querySelector("#brand-title").textContent = title;
+  document.querySelector("#app-release").textContent = APP_RELEASE;
   document.querySelector("#brand-link").setAttribute("aria-label", `${title} Startseite`);
-  document.querySelector("#brand-logo").src = mode === "kartenspiel" ? "card-icon.svg" : "icon.svg";
+  document.querySelector("#brand-logo").src = mode === "kartenspiel"
+    ? "card-icon.svg"
+    : mode === "zaehler"
+      ? "scoreboard-icon.png"
+      : "icon.svg";
 }
 
 function renderGameMode() {
@@ -202,23 +215,27 @@ function renderGameMode() {
   const matchCompleted = state.matches.some((match) => match.id === state.currentMatchId);
   const mode = currentGames.at(-1)?.mode || state.currentMode || DEFAULT_GAME_MODE;
   select.value = mode;
-  select.disabled = currentGames.length > 0 && !matchCompleted;
+  select.disabled = currentGames.length > 0;
   state.currentMode = mode;
 
   const isCardGame = mode === "kartenspiel";
+  const isCounterMode = mode === "zaehler";
+  document.querySelector("#starter-label").hidden = isCounterMode || matchCompleted;
+  document.querySelector("#starter").hidden = isCounterMode || matchCompleted;
   renderBranding(mode);
   document.querySelector("#entry-instructions").textContent = isCardGame
     ? "Trage pro Spieler die erzielte Punktzahl ein. Beende die Partie am Ende über „Spiel beenden“."
-    : "Trage pro Spieler die letzte Würfelzahl ein und ergänze die erreichten Tausender. Bei mehr als 10.000 Punkten endet das Spiel.";
-  document.querySelector("#game-mode-field").hidden = matchCompleted;
-  document.querySelector("#end-match").hidden = !isCardGame || currentGames.length === 0 || matchCompleted;
+    : isCounterMode
+      ? "Benutze pro Spieler die Plus- und Minus-Schaltflächen. Beende die Partie über „Spiel beenden“."
+      : "Trage pro Spieler die letzte Würfelzahl ein und ergänze die erreichten Tausender. Bei mehr als 10.000 Punkten endet das Spiel.";
+  document.querySelector("#end-match").hidden = (!isCardGame && !isCounterMode) || currentGames.length === 0 || matchCompleted;
 }
 
 function renderStarter() {
   const select = document.querySelector("#starter");
   const current = select.value;
   const mode = document.querySelector("#game-mode").value;
-  const isCardGame = mode === "kartenspiel";
+  const isCardGame = mode === "kartenspiel" || mode === "zaehler";
   const standings = totals();
   const hasCurrentMatchGames = state.games.some((game) => game.matchId === state.currentMatchId);
   const previousMatch = hasCurrentMatchGames ? null : state.matches.at(-1);
@@ -241,28 +258,49 @@ function playersFromStarter(starterId) {
 }
 
 function renderEntries() {
-  const isCardGame = document.querySelector("#game-mode").value === "kartenspiel";
-  document.querySelector("#game-entries").innerHTML = playersFromStarter(document.querySelector("#starter").value).map((player, index) => `
-    <article class="entry-card ${isCardGame ? "card-game-entry" : ""}" data-player-id="${escapeHtml(player.id)}">
-      <h3>${index + 1}. ${escapeHtml(player.name)}</h3>
-      <label class="dice-label" for="dice-${player.id}">${isCardGame ? "Punktzahl" : "Letzte Würfelzahl"}</label>
-      ${isCardGame ? `
+  const mode = document.querySelector("#game-mode").value;
+  const isCardGame = mode === "kartenspiel";
+  const isCounterMode = mode === "zaehler";
+  const cards = playersFromStarter(document.querySelector("#starter").value).map((player, index) => {
+    if (isCounterMode) {
+      const score = counterDraftScores[player.id] || 0;
+      return `<article class="entry-card counter-game-entry" data-player-id="${escapeHtml(player.id)}">
+        <h3>${index + 1}. ${escapeHtml(player.name)}</h3>
+        <div class="counter-score-value" id="counter-value-${player.id}">${score}</div>
+        <div class="counter-controls">
+          <button class="counter-button counter-minus" type="button" data-counter-player="${escapeHtml(player.id)}" data-counter-change="-1" aria-label="Punktzahl für ${escapeHtml(player.name)} um eins senken">−</button>
+          <button class="counter-button counter-plus" type="button" data-counter-player="${escapeHtml(player.id)}" data-counter-change="1" aria-label="Punktzahl für ${escapeHtml(player.name)} um eins erhöhen">+</button>
+        </div>
+        <input type="hidden" id="dice-${player.id}" name="dice-${player.id}" value="${score}">
+      </article>`;
+    }
+
+    if (isCardGame) {
+      return `<article class="entry-card card-game-entry" data-player-id="${escapeHtml(player.id)}">
+        <h3>${index + 1}. ${escapeHtml(player.name)}</h3>
+        <label class="dice-label" for="dice-${player.id}">Punktzahl</label>
         <div class="card-score-control">
-          <button class="minus-score" type="button" data-minus-player="${escapeHtml(player.id)}" aria-label="Negative Punktzahl" aria-pressed="false">−</button>
+          <button class="minus-score" type="button" data-minus-player="${escapeHtml(player.id)}" aria-label="Punktzahl um eins senken" aria-pressed="false">−</button>
           <input class="dice-input" id="dice-${player.id}" name="dice-${player.id}" type="text" inputmode="numeric" pattern="-?[0-9]+" autocomplete="off" required>
-        </div>` : `
-        <input class="dice-input" id="dice-${player.id}" name="dice-${player.id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required>
-      `}
-      ${isCardGame ? "" : `
-        <span class="achievement-label">Erreichte Tausender (Anzahl)</span>
-        <div class="achievement-grid">
-          ${CATEGORIES.map((category) => `
-            <label class="achievement-field" for="achievement-${player.id}-${category}">
-              <span>${Number(category).toLocaleString("de-DE")}</span>
-              <input id="achievement-${player.id}-${category}" name="achievement-${player.id}-${category}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="0" aria-label="${category}er für ${escapeHtml(player.name)}">
-            </label>`).join("")}
-        </div>`}
-    </article>`).join("");
+        </div>
+      </article>`;
+    }
+
+    return `<article class="entry-card" data-player-id="${escapeHtml(player.id)}">
+      <h3>${index + 1}. ${escapeHtml(player.name)}</h3>
+      <label class="dice-label" for="dice-${player.id}">Letzte Würfelzahl</label>
+      <input class="dice-input" id="dice-${player.id}" name="dice-${player.id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required>
+      <span class="achievement-label">Erreichte Tausender (Anzahl)</span>
+      <div class="achievement-grid">
+        ${CATEGORIES.map((category) => `
+          <label class="achievement-field" for="achievement-${player.id}-${category}">
+            <span>${Number(category).toLocaleString("de-DE")}</span>
+            <input id="achievement-${player.id}-${category}" name="achievement-${player.id}-${category}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="0" aria-label="${category}er für ${escapeHtml(player.name)}">
+          </label>`).join("")}
+      </div>
+    </article>`;
+  });
+  document.querySelector("#game-entries").innerHTML = cards.join("");
 }
 
 function updateEntryOrder() {
@@ -278,25 +316,49 @@ function updateEntryOrder() {
 function renderStats() {
   const summary = totals();
   const scoreChart = document.querySelector("#score-chart");
-  scoreChart.innerHTML = summary.length ? summary.map((row) => `
+  const mode = document.querySelector("#game-mode").value;
+  const dynamicScale = mode === "kartenspiel" || mode === "zaehler";
+  const chartMaximum = dynamicScale ? Math.max(0, ...summary.map((row) => row.score)) : CHART_MAX_SCORE;
+  scoreChart.innerHTML = summary.length ? summary.map((row) => {
+    const normalizedScore = Math.max(0, row.score);
+    const width = chartMaximum > 0 ? (normalizedScore / chartMaximum) * 100 : 0;
+    return `
     <div class="chart-row">
       <span class="chart-name">${escapeHtml(row.player.name)}</span>
       <div class="chart-track" role="img" aria-label="${escapeHtml(row.player.name)}: ${row.score} Punkte">
-        <div class="chart-fill" style="width:${(Math.min(Math.max(row.score, 0), CHART_MAX_SCORE) / CHART_MAX_SCORE) * 100}%"></div>
+        <div class="chart-fill" style="width:${width}%"></div>
       </div>
       <span class="chart-value">${row.score.toLocaleString("de-DE")}</span>
-    </div>`).join("") : `<p class="empty-chart">Füge Spieler hinzu, um die Übersicht zu sehen.</p>`;
+    </div>`;
+  }).join("") : `<p class="empty-chart">Füge Spieler hinzu, um die Übersicht zu sehen.</p>`;
 
   const head = document.querySelector("#stats-head");
-  const isCardGame = document.querySelector("#game-mode").value === "kartenspiel";
-  if (isCardGame) {
-    head.innerHTML = `<th scope="col">Spieler</th><th scope="col">Siege</th>`;
-    const sortedSummary = [...summary].sort((rowA, rowB) =>
-      rowB.wins - rowA.wins
+  const isCardGame = mode === "kartenspiel";
+  const isCounterMode = mode === "zaehler";
+  if (isCardGame || isCounterMode) {
+    const cardRounds = state.games.filter((game) => game.mode === mode);
+    const cardStats = summary.map((row) => {
+      let roundWins = 0;
+      let totalScore = 0;
+      for (const game of cardRounds) {
+        const scores = state.players.map((player) => game.results[player.id]?.dice ?? 0);
+        const highestScore = Math.max(...scores);
+        const playerScore = game.results[row.player.id]?.dice ?? 0;
+        if (playerScore === highestScore) roundWins += 1;
+        totalScore += playerScore;
+      }
+      return { ...row, roundWins, totalScore };
+    });
+    head.innerHTML = `<th scope="col">Spieler</th><th scope="col">Rundensiege</th><th scope="col">Summe</th>`;
+    const sortedSummary = [...cardStats].sort((rowA, rowB) =>
+      rowB.roundWins - rowA.roundWins || rowB.totalScore - rowA.totalScore
     );
     document.querySelector("#stats-body").innerHTML = sortedSummary.map((row) => `
-      <tr><td>${escapeHtml(row.player.name)}</td><td>${row.wins}</td></tr>`).join("");
-    document.querySelector("#stats-foot").innerHTML = "";
+      <tr><td>${escapeHtml(row.player.name)}</td><td>${row.roundWins}</td><td>${row.totalScore.toLocaleString("de-DE")}</td></tr>`).join("");
+    const roundWinTotal = cardStats.reduce((sum, row) => sum + row.roundWins, 0);
+    const scoreTotal = cardStats.reduce((sum, row) => sum + row.totalScore, 0);
+    document.querySelector("#stats-foot").innerHTML = `
+      <tr><td>Gesamt</td><td>${roundWinTotal}</td><td>${scoreTotal.toLocaleString("de-DE")}</td></tr>`;
   } else {
     head.innerHTML = `<th scope="col">Spieler</th><th scope="col">Siege</th>${CATEGORIES.map((category) => `<th scope="col">${Number(category).toLocaleString("de-DE")}</th>`).join("")}`;
     document.querySelector("#stats-body").innerHTML = summary.map((row) => `
@@ -312,21 +374,23 @@ function renderStats() {
         ${CATEGORIES.map((category) => `<td>${achievementTotals[category]}</td>`).join("")}
       </tr>`;
   }
-  const matchCount = matchSummaries().length;
+  const today = localDateKey();
+  const matchCount = matchSummaries().filter((match) => match.day === today).length;
   document.querySelector("#game-count").textContent = `${matchCount} ${matchCount === 1 ? "Spiel" : "Spiele"}`;
 }
 
 function renderHistory() {
   const container = document.querySelector("#history-list");
+  const unfinishedMatches = matchSummaries().filter((match) => !match.completed);
   const exportButton = document.querySelector("#export-games");
   exportButton.disabled = state.games.length === 0;
   document.querySelector("#reset-games").disabled = state.games.length === 0;
-  if (!state.games.length) {
-    container.innerHTML = `<div class="empty-history">Noch keine Spiele gespeichert. Dein erster Eintrag erscheint hier.</div>`;
+  if (!unfinishedMatches.length) {
+    container.innerHTML = `<div class="empty-history">Keine laufende oder offene Partie vorhanden.</div>`;
     return;
   }
   const groups = new Map();
-  for (const match of matchSummaries()) {
+  for (const match of unfinishedMatches) {
     const day = match.day;
     if (!groups.has(day)) groups.set(day, []);
     groups.get(day).push(match);
@@ -470,11 +534,11 @@ function render() {
   renderCalendar();
   renderHistory();
   const matchCompleted = state.matches.some((match) => match.id === state.currentMatchId);
-  document.querySelector("#game-mode-field").hidden = matchCompleted;
-  document.querySelector("#game-day-field").hidden = matchCompleted;
-  document.querySelector("#starter-label").hidden = matchCompleted;
-  document.querySelector("#starter").hidden = matchCompleted;
+  const mode = document.querySelector("#game-mode").value;
+  document.querySelector("#starter-label").hidden = matchCompleted || mode === "zaehler";
+  document.querySelector("#starter").hidden = matchCompleted || mode === "zaehler";
   document.querySelector("#game-form").hidden = matchCompleted;
+  document.querySelector("#game-form").querySelector(".save-game").hidden = document.querySelector("#game-mode").value === "zaehler";
   document.querySelector("#start-next-match").hidden = !matchCompleted;
 }
 
@@ -518,6 +582,7 @@ function startNextMatch() {
   const dialog = document.querySelector("#match-ended-dialog");
   if (dialog.open) dialog.close();
   state.currentMatchId = createMatchId();
+  counterDraftScores = {};
   persist();
   showMessage("");
   render();
@@ -592,7 +657,7 @@ document.querySelector("#players-form").addEventListener("submit", (event) => {
 });
 
 document.querySelector("#add-player").addEventListener("click", () => {
-  if (state.games.length || state.players.length >= 6) return;
+  if (state.players.length >= 6) return;
   state.players.push(createPlayer(state.players.length));
   persist();
   render();
@@ -600,30 +665,77 @@ document.querySelector("#add-player").addEventListener("click", () => {
 
 document.querySelector("#starter").addEventListener("change", updateEntryOrder);
 document.querySelector("#game-entries").addEventListener("click", (event) => {
+  const mode = document.querySelector("#game-mode").value;
+  const counterButton = event.target.closest("[data-counter-player]");
+  if (counterButton && mode === "zaehler") {
+    const playerId = counterButton.dataset.counterPlayer;
+    const change = Number(counterButton.dataset.counterChange);
+    const nextScore = Math.max(0, (counterDraftScores[playerId] || 0) + change);
+    counterDraftScores[playerId] = nextScore;
+    const card = counterButton.closest("[data-player-id]");
+    card.querySelector(".counter-score-value").textContent = String(nextScore);
+    card.querySelector("input[type=hidden]").value = String(nextScore);
+    renderStats();
+    return;
+  }
   const button = event.target.closest("[data-minus-player]");
-  if (!button) return;
-  const card = button.closest("[data-player-id]");
+  if (button) {
+    const card = button.closest("[data-player-id]");
+    const input = card?.querySelector(".dice-input");
+    if (!input) return;
+    if (mode === "zaehler") {
+      const value = Math.max(0, Number(input.value) - 1);
+      input.value = String(value);
+      input.focus();
+      return;
+    }
+    const value = input.value.trim();
+    if (value.startsWith("-")) {
+      input.value = value.slice(1);
+      button.setAttribute("aria-pressed", "false");
+    } else {
+      input.value = `-${value}`;
+      button.setAttribute("aria-pressed", "true");
+    }
+    input.focus();
+    return;
+  }
+  if (mode !== "zaehler") return;
+  if (event.target.closest("input, button")) return;
+  const card = event.target.closest("[data-player-id]");
   const input = card?.querySelector(".dice-input");
   if (!input) return;
-  const value = input.value.trim();
-  if (value.startsWith("-")) {
-    input.value = value.slice(1);
-    button.setAttribute("aria-pressed", "false");
-  } else {
-    input.value = `-${value}`;
-    button.setAttribute("aria-pressed", "true");
-  }
+  input.value = String(Number(input.value || 0) + 1);
   input.focus();
 });
 document.querySelector("#game-mode").addEventListener("change", (event) => {
   if (state.games.some((game) => game.matchId === state.currentMatchId)) return;
+  counterDraftScores = {};
   state.currentMode = event.currentTarget.value;
   persist();
   showMessage("");
   render();
 });
 document.querySelector("#end-match").addEventListener("click", () => {
-  if (document.querySelector("#game-mode").value !== "kartenspiel" || !completeCurrentMatch()) return;
+  const mode = document.querySelector("#game-mode").value;
+  if (!["kartenspiel", "zaehler"].includes(mode)) return;
+  if (mode === "zaehler") {
+    const results = Object.fromEntries(state.players.map((player) => [
+      player.id,
+      { dice: counterDraftScores[player.id] || 0, achievements: {} }
+    ]));
+    state.games.push({
+      id: crypto.randomUUID(),
+      date: new Date().toISOString(),
+      day: document.querySelector("#game-day").value || localDateKey(),
+      starterId: document.querySelector("#starter").value,
+      matchId: state.currentMatchId,
+      mode,
+      results
+    });
+    counterDraftScores = {};
+  }
+  if (!completeCurrentMatch()) return;
   persist();
   showMessage("");
   render();
@@ -641,7 +753,7 @@ document.querySelector("#calendar-grid").addEventListener("click", (event) => {
 
 document.querySelector("#players-list").addEventListener("click", (event) => {
   const button = event.target.closest("[data-remove-player]");
-  if (!button || state.games.length || state.players.length <= 2) return;
+  if (!button || state.players.length <= 2) return;
   state.players = state.players.filter((player) => player.id !== button.dataset.removePlayer);
   persist();
   render();
@@ -649,6 +761,7 @@ document.querySelector("#players-list").addEventListener("click", (event) => {
 
 document.querySelector("#game-form").addEventListener("submit", (event) => {
   event.preventDefault();
+  if (document.querySelector("#game-mode").value === "zaehler") return;
   const form = new FormData(event.currentTarget);
   const results = {};
   const mode = document.querySelector("#game-mode").value;
@@ -656,14 +769,14 @@ document.querySelector("#game-form").addEventListener("submit", (event) => {
     const diceInput = String(form.get(`dice-${player.id}`) || "").trim();
     const dice = Number(diceInput);
     const validDiceInput = mode === "kartenspiel" ? /^-?\d+$/.test(diceInput) : /^\d+$/.test(diceInput);
-    const achievementInputs = mode === "kartenspiel" ? [] : CATEGORIES.map((category) => [
+    const achievementInputs = mode === "kartenspiel" || mode === "zaehler" ? [] : CATEGORIES.map((category) => [
       category,
       String(form.get(`achievement-${player.id}-${category}`) || "").trim()
     ]);
     const achievements = Object.fromEntries(achievementInputs.map(([category, value]) => [category, Number(value || 0)]));
     if (!validDiceInput || !Number.isSafeInteger(dice) || Object.values(achievements).some((value) => !Number.isSafeInteger(value) || value < 0)
       || achievementInputs.some(([, value]) => value && !/^\d+$/.test(value))) {
-      showMessage(mode === "kartenspiel" ? "Bitte eine ganze Punktzahl eingeben." : "Bitte nur ganze, nicht negative Zahlen eintragen.");
+      showMessage(mode === "kartenspiel" || mode === "zaehler" ? "Bitte eine ganze, nicht negative Punktzahl eingeben." : "Bitte nur ganze, nicht negative Zahlen eintragen.");
       return;
     }
     results[player.id] = { dice, achievements };
@@ -701,7 +814,7 @@ document.querySelector("#game-form").addEventListener("submit", (event) => {
   selectedCalendarDay = selectedDay;
   displayedCalendarMonth = dateFromKey(selectedDay);
   persist();
-  if (mode === "kartenspiel") {
+  if (mode === "kartenspiel" || mode === "zaehler") {
     const starterIndex = state.players.findIndex((player) => player.id === document.querySelector("#starter").value);
     const nextStarter = state.players[(starterIndex + 1) % state.players.length];
     document.querySelector("#starter").value = nextStarter.id;
@@ -739,6 +852,7 @@ document.querySelector("#reset-games").addEventListener("click", () => {
   state.games = [];
   state.matches = [];
   state.currentMatchId = createMatchId();
+  counterDraftScores = {};
   selectedCalendarDay = localDateKey();
   displayedCalendarMonth = dateFromKey(selectedCalendarDay);
   persist();
@@ -757,9 +871,22 @@ try {
   displayedCalendarMonth = dateFromKey(selectedCalendarDay);
   render();
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch((error) => {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((registration) => {
+      registration.update();
+      setInterval(() => registration.update(), 60 * 1000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) registration.update();
+      });
+    }).catch((error) => {
       console.error("Service Worker konnte nicht registriert werden:", error);
       showMessage("Offline-Speicherung konnte nicht aktiviert werden. Bitte lade die App erneut.");
+    });
+
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
     });
   }
 } catch (error) {
