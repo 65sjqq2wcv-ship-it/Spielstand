@@ -11,13 +11,13 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-    <link rel="stylesheet" href="styles.css?v=28">
+    <link rel="stylesheet" href="styles.css?v=31">
   </head>
   <body>
     <header class="topbar">
       <a id="brand-link" class="brand" href="#" aria-label="Zehntausender Startseite">
         <img id="brand-logo" class="brand-logo" src="icon.svg" alt="">
-        <span><span id="brand-title">Zehntausender</span><small><span id="app-release">Release 1.0.50</span> · ERGEBNISSE</small></span>
+        <span><span id="brand-title">Zehntausender</span><small><span id="app-release">Release 1.0.53</span> · ERGEBNISSE</small></span>
       </a>
       <div class="header-actions">
         <span class="offline-label"><span></span> Offline bereit</span>
@@ -98,6 +98,10 @@
             <input id="game-day" type="date" required>
           </label>
         </div>
+        <div class="setup-data-actions">
+          <button id="export-games" class="button button-secondary export-button" type="button" disabled>↓ CSV exportieren</button>
+          <button id="reset-games" class="button button-danger reset-button" type="button" disabled>Spielstände löschen</button>
+        </div>
       </section>
 
       <section class="panel entry-panel" data-view-section="overview" aria-labelledby="entry-heading">
@@ -115,6 +119,7 @@
           <div id="game-entries" class="game-entries"></div>
           <button class="button button-primary save-game" type="submit">Runde speichern <span aria-hidden="true">→</span></button>
         </form>
+        <button id="save-counter-match" class="button button-primary save-counter-match" type="button" hidden>Spielstand sichern</button>
         <button id="end-match" class="button button-secondary end-match" type="button" hidden>Spiel beenden</button>
         <button id="start-next-match" class="button button-secondary start-next-match" type="button" hidden>Weiteres Spiel starten</button>
       </section>
@@ -152,10 +157,6 @@
           </div>
           <span class="details-chevron" aria-hidden="true">⌄</span>
         </summary>
-        <div class="history-actions">
-            <button id="export-games" class="button button-secondary export-button" type="button" disabled>↓ CSV exportieren</button>
-            <button id="reset-games" class="button button-danger reset-button" type="button" disabled>Spielstände löschen</button>
-        </div>
         <div id="history-list" class="history-list"></div>
       </details>
     </main>
@@ -174,6 +175,6 @@
     </dialog>
 
     <footer>Deine Spielstände bleiben auf diesem Gerät gespeichert.</footer>
-    <script src="app.js?v=28"></script>
+    <script src="app.js?v=31"></script>
   </body>
 </html>

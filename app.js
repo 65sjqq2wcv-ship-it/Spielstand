@@ -1,4 +1,4 @@
-const APP_RELEASE = "Release 1.0.50";
+const APP_RELEASE = "Release 1.0.53";
 const STORAGE_KEY = "tausender-state-v1";
 const THEME_STORAGE_KEY = "tausender-theme";
 const CATEGORIES = ["10000", "2000", "3000", "4000", "5000", "6000"];
@@ -226,9 +226,9 @@ function renderGameMode() {
   document.querySelector("#entry-instructions").textContent = isCardGame
     ? "Trage pro Spieler die erzielte Punktzahl ein. Beende die Partie am Ende über „Spiel beenden“."
     : isCounterMode
-      ? "Benutze pro Spieler die Plus- und Minus-Schaltflächen. Beende die Partie über „Spiel beenden“."
+      ? "Benutze pro Spieler die Plus- und Minus-Schaltflächen. Sichere den Spielstand über „Spielstand sichern“."
       : "Trage pro Spieler die letzte Würfelzahl ein und ergänze die erreichten Tausender. Bei mehr als 10.000 Punkten endet das Spiel.";
-  document.querySelector("#end-match").hidden = (!isCardGame && !isCounterMode) || currentGames.length === 0 || matchCompleted;
+  document.querySelector("#end-match").hidden = !isCardGame || currentGames.length === 0 || matchCompleted;
 }
 
 function renderStarter() {
@@ -538,7 +538,8 @@ function render() {
   document.querySelector("#starter-label").hidden = matchCompleted || mode === "zaehler";
   document.querySelector("#starter").hidden = matchCompleted || mode === "zaehler";
   document.querySelector("#game-form").hidden = matchCompleted;
-  document.querySelector("#game-form").querySelector(".save-game").hidden = document.querySelector("#game-mode").value === "zaehler";
+  document.querySelector("#game-form").querySelector(".save-game").hidden = mode === "zaehler";
+  document.querySelector("#save-counter-match").hidden = mode !== "zaehler" || matchCompleted;
   document.querySelector("#start-next-match").hidden = !matchCompleted;
 }
 
@@ -716,25 +717,50 @@ document.querySelector("#game-mode").addEventListener("change", (event) => {
   showMessage("");
   render();
 });
+document.querySelector("#save-counter-match").addEventListener("click", () => {
+  if (document.querySelector("#game-mode").value !== "zaehler") return;
+  const selectedDay = document.querySelector("#game-day").value;
+  if (!selectedDay) {
+    showMessage("Bitte wähle einen Spieltag aus.");
+    return;
+  }
+  const results = Object.fromEntries(state.players.map((player) => [
+    player.id,
+    { dice: counterDraftScores[player.id] || 0, achievements: {} }
+  ]));
+  const matchId = state.currentMatchId;
+  state.games.push({
+    id: crypto.randomUUID(),
+    date: new Date().toISOString(),
+    day: selectedDay,
+    starterId: "",
+    matchId,
+    mode: "zaehler",
+    results,
+    matchEnded: true
+  });
+  state.matches.push({
+    id: matchId,
+    mode: "zaehler",
+    winnerIds: state.players
+      .filter((player) => results[player.id].dice === Math.max(...Object.values(results).map((result) => result.dice)))
+      .map((player) => player.id),
+    scores: Object.fromEntries(state.players.map((player) => [player.id, results[player.id].dice])),
+    completedAt: new Date().toISOString()
+  });
+  counterDraftScores = {};
+  selectedCalendarDay = selectedDay;
+  displayedCalendarMonth = dateFromKey(selectedDay);
+  persist();
+  state.currentMatchId = createMatchId();
+  persist();
+  showMessage("Spielstand wurde für den gewählten Spieltag gesichert.");
+  render();
+});
+
 document.querySelector("#end-match").addEventListener("click", () => {
   const mode = document.querySelector("#game-mode").value;
-  if (!["kartenspiel", "zaehler"].includes(mode)) return;
-  if (mode === "zaehler") {
-    const results = Object.fromEntries(state.players.map((player) => [
-      player.id,
-      { dice: counterDraftScores[player.id] || 0, achievements: {} }
-    ]));
-    state.games.push({
-      id: crypto.randomUUID(),
-      date: new Date().toISOString(),
-      day: document.querySelector("#game-day").value || localDateKey(),
-      starterId: document.querySelector("#starter").value,
-      matchId: state.currentMatchId,
-      mode,
-      results
-    });
-    counterDraftScores = {};
-  }
+  if (mode !== "kartenspiel") return;
   if (!completeCurrentMatch()) return;
   persist();
   showMessage("");

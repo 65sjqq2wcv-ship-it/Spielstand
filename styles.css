@@ -71,7 +71,7 @@ body {
 }
 
 button, input, select { font: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; touch-action: manipulation; }
 button, input, select { -webkit-tap-highlight-color: transparent; }
 
 .topbar {
@@ -168,10 +168,10 @@ body[data-theme="dark"] .button-danger { border-color: rgba(252, 129, 129, .35);
 .dice-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 11px; }
 .dice-input { width: 100%; height: 39px; padding: 0 10px; font-size: 16px; font-weight: 700; }
 .card-game-entry { display: grid; grid-template-columns: minmax(0, 1fr) 110px; align-items: center; column-gap: 10px; border-left: 3px solid var(--mode-kartenspiel); }
-.counter-game-entry { border-left: 3px solid var(--mode-zaehler); user-select: none; text-align: center; }
+.counter-game-entry { border-left: 3px solid var(--mode-zaehler); user-select: none; -webkit-user-select: none; touch-action: manipulation; text-align: center; }
 .counter-score-value { margin: 6px 0 10px; font: 800 34px ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-.counter-controls { display: grid; grid-template-columns: repeat(2, minmax(54px, 1fr)); gap: 8px; }
-.counter-button { min-height: 52px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: var(--text); font-size: 26px; font-weight: 700; }
+.counter-controls { display: grid; grid-template-columns: repeat(2, minmax(54px, 1fr)); gap: 8px; touch-action: manipulation; }
+.counter-button { min-height: 52px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: var(--text); font-size: 26px; font-weight: 700; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .counter-plus { border-color: var(--mode-zaehler); color: var(--mode-zaehler); }
 .counter-minus { color: var(--muted); }
 .counter-button:active { transform: scale(.96); }
@@ -186,7 +186,10 @@ body[data-theme="dark"] .button-danger { border-color: rgba(252, 129, 129, .35);
 .achievement-field { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(30px, .9fr); align-items: center; gap: 4px; color: var(--pill-text); font-size: 10px; }
 .achievement-field input { width: 100%; min-width: 0; height: 36px; padding: 0 3px; text-align: center; font-size: 14px; }
 .save-game { width: 100%; min-height: 48px; justify-content: space-between; padding: 0 17px; font-size: 13px; }
+.save-counter-match { width: 100%; margin-top: 10px; }
 .end-match { width: 100%; margin-top: 10px; }
+.setup-data-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.setup-data-actions .button { width: 100%; }
 .entry-number { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-size: 20px; font-weight: 500; }
 
 .history-section { margin: 20px 0 48px; padding: 15px 18px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -277,6 +280,7 @@ footer { padding: 20px; border-top: 1px solid var(--topbar-line); color: var(--m
   th, td { padding: 11px 10px; }
   .section-heading h2 { font-size: 21px; }
   .setup-actions { grid-template-columns: 1fr; align-items: stretch; }
+  .setup-data-actions { grid-template-columns: 1fr; }
   .setup-actions .button { width: 100%; }
   .setup-game-settings { grid-template-columns: 1fr; }
   .button-quiet { justify-content: flex-start; }
